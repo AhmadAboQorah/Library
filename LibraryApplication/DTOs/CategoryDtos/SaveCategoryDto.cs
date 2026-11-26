@@ -7,7 +7,6 @@ namespace LibraryApplication.DTOs.CategoryDtos
 {
     public class SaveCategoryDto
     {
-        [Required, StringLength(100, MinimumLength = 2)]
         public string Name { get; set; } = string.Empty;
     }
 }

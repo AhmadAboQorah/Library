@@ -7,7 +7,6 @@ namespace LibraryApplication.DTOs.CreateLoanDtos
 {
     public class CreateLoanDto
     {
-        [Range(1, int.MaxValue)]
         public int BookId { get; set; }
     }
 }
