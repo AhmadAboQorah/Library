@@ -15,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<Library.Filters.ValidationFilter>());
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
           ?? throw new InvalidOperationException("Missing 'Jwt' section in appsettings.json");
@@ -43,6 +43,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
     p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -78,7 +79,8 @@ using (var scope = app.Services.CreateScope())
         db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
 }
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();  
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("Frontend");

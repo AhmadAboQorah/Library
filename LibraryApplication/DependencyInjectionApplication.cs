@@ -1,7 +1,10 @@
-﻿using LibraryApplication.Interfaces;
+﻿using FluentValidation;
+using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryApplication.Services;
+using LibraryApplication.Validators;
 using Microsoft.Extensions.DependencyInjection;
+
 
 namespace LibraryApplication;
     
@@ -15,6 +18,7 @@ public static class DependencyInjectionApplication
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ILoanService, LoanService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
         return services;
     }
 }
