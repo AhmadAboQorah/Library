@@ -1,30 +1,33 @@
 using Library.Middleware;
 using LibraryApplication;
 using LibraryApplication.Interfaces;
-using LibraryApplication.Interfaces.IRepository;
-using LibraryApplication.Services;
 using LibraryInfrastructure;
 using LibraryInfrastructure.Auth;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog((ctx, services, lc) => lc
+    .ReadFrom.Configuration(ctx.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddApplication();
+builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddControllers(o => o.Filters.Add<Library.Filters.ValidationFilter>());
-
-var jwt = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
-          ?? throw new InvalidOperationException("Missing 'Jwt' section in appsettings.json");
+builder.Services.AddProblemDetails();
 
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
     {
-        options.MapInboundClaims = false;   
+        var jwt = jwtOptions.Value;
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -34,11 +37,15 @@ builder.Services
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
-            RoleClaimType = "role",         
+            RoleClaimType = "role",
             NameClaimType = "name",
             ClockSkew = TimeSpan.Zero
         };
     });
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
 builder.Services.AddAuthorization();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
@@ -74,18 +81,18 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LibraryInfrastructure.Persistence.LibraryDbcontext>();
-        await db.Database.MigrateAsync();
+    await db.Database.MigrateAsync();
     await LibraryInfrastructure.Persistence.DbSeeder.SeedAsync(
         db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
 }
-
+app.UseSerilogRequestLogging();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("Frontend");
-app.UseAuthentication();  
-app.UseAuthorization();    
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();

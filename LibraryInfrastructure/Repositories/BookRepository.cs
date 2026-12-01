@@ -1,7 +1,14 @@
-﻿using LibraryApplication.Interfaces.IRepository;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
+using LibraryApplication.DTOs.BookDtos;
+using LibraryApplication.Interfaces.IRepository;
+using LibraryApplication.Sorting;
 using LibraryDomain.Entities;
+using LibraryInfrastructure.Extensions;
 using LibraryInfrastructure.Persistence;
+using Mapster;
 using Microsoft.EntityFrameworkCore;
+
 namespace LibraryInfrastructure.Repositories;
 
 public class BookRepository : IBookRepository
@@ -14,33 +21,27 @@ public class BookRepository : IBookRepository
            .Include(b => b.Category)
            .Include(b => b.BookAuthors).ThenInclude(ba => ba.Author);
 
-    public async Task<(List<Book> Items, int Total)> SearchAsync(string? search, int? categoryId, int page, int pageSize)
+    public async Task<PagedResult<BookDto>> SearchAsync(BookQueryParameters p)
     {
-        var query = WithDetails().AsNoTracking();
+        var query = _db.Books.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(p.Search))
         {
-            var s = search.Trim();
+            var s = p.Search.Trim();
             query = query.Where(b =>
-                b.Title.Contains(s) ||
-                b.ISBN.Contains(s) ||
+                b.Title.Contains(s) || b.ISBN.Contains(s) ||
                 b.PublishYear.ToString().Contains(s) ||
                 b.Category!.Name.Contains(s) ||
                 b.BookAuthors.Any(ba => ba.Author!.Name.Contains(s)));
         }
 
-        if (categoryId.HasValue)
-            query = query.Where(b => b.CategoryId == categoryId.Value);
+        if (p.CategoryId.HasValue)
+            query = query.Where(b => b.CategoryId == p.CategoryId.Value);
 
-        var total = await query.CountAsync();          
-
-        var items = await query
-            .OrderBy(b => b.Title)                    
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return (items, total);
+        return await query
+            .ApplySort(p.SortBy, p.SortDirection, BookSort.Fields, b => b.Title)
+            .ProjectToType<BookDto>()
+            .ToPagedResultAsync(p.Page, p.PageSize);
     }
 
     public Task<Book?> GetByIdAsync(int id, bool track = false) =>

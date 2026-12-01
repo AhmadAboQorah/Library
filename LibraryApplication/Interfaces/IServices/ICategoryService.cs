@@ -1,10 +1,11 @@
-﻿using LibraryApplication.DTOs.CategoryDtos;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs.CategoryDtos;
 
 namespace LibraryApplication.Interfaces.IRepository;
 
 public interface ICategoryService
 {
-    Task<List<CategoryDto>> GetAllAsync();
+    Task<PagedResult<CategoryDto>> GetAllAsync(CategoryQueryParameters p);
     Task<CategoryDto> GetByIdAsync(int id);
     Task<CategoryDto> CreateAsync(SaveCategoryDto dto);
     Task<CategoryDto> UpdateAsync(int id, SaveCategoryDto dto);

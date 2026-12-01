@@ -52,7 +52,7 @@ public class ExceptionHandlingMiddleware
             problem.Extensions["traceId"] = context.TraceIdentifier;
 
             context.Response.StatusCode = problem.Status!.Value;
-            // نمرّر النوع الفعلي، وإلا لا يُكتب حقل errors في ValidationProblemDetails
+
             await context.Response.WriteAsJsonAsync(problem, problem.GetType(),
                 options: null, contentType: "application/problem+json");
         }

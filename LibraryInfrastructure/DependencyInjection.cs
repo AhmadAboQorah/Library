@@ -13,10 +13,15 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        services.AddDbContext<LibraryDbcontext>(o =>
-            o.UseSqlServer(config.GetConnectionString("DefaultConnection")));
+        var connectionString = config.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException(
+            "Missing connection string 'DefaultConnection'. " +
+            "Set it with: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<value>\"");
 
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<LibraryDbcontext>());
+        services.AddDbContext<LibraryDbcontext>(o =>
+            o.UseSqlServer(connectionString));
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IBookRepository, BookRepository>();
@@ -24,7 +29,15 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ILoanRepository, LoanRepository>();
 
-        services.Configure<JwtSettings>(config.GetSection("Jwt"));
+        services.AddOptions<JwtSettings>()
+        .Bind(config.GetSection(JwtSettings.SectionName))
+        .Validate(s => !string.IsNullOrWhiteSpace(s.Key) && s.Key.Length >= 32,
+              "Jwt:Key is missing or shorter than 32 characters.")
+        .Validate(s => !string.IsNullOrWhiteSpace(s.Issuer) && !string.IsNullOrWhiteSpace(s.Audience),
+              "Jwt:Issuer and Jwt:Audience are required.")
+        .Validate(s => s.ExpiryMinutes > 0, "Jwt:ExpiryMinutes must be positive.")
+        .ValidateOnStart();
+
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
 

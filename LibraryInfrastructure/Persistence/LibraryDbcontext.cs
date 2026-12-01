@@ -8,7 +8,7 @@ using LibraryApplication.Interfaces.IRepository;
 
 namespace LibraryInfrastructure.Persistence
 {
-    public class LibraryDbcontext : DbContext , IUnitOfWork
+    public class LibraryDbcontext : DbContext
     {
         public LibraryDbcontext(DbContextOptions<LibraryDbcontext> options) : base(options)
         {
