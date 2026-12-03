@@ -1,4 +1,6 @@
 ﻿using Library.Extensions;
+using LibraryApplication.Common;
+using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CreateLoanDtos;
 using LibraryApplication.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -28,11 +30,11 @@ public class LoansController : ControllerBase
 
     [HttpGet("my")]
     [Authorize(Roles = "User")]
-    public async Task<ActionResult<List<LoanDto>>> My() =>
-        Ok(await _loans.GetMyLoansAsync(User.GetUserId()));
+    public async Task<ActionResult<PagedResult<LoanDto>>> My([FromQuery] LoanQueryParameters query) =>
+        Ok(await _loans.GetMyLoansAsync(User.GetUserId(), query));
 
     [HttpGet("overdue")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<List<LoanDto>>> Overdue() =>
-        Ok(await _loans.GetOverdueAsync());
+    public async Task<ActionResult<PagedResult<LoanDto>>> Overdue([FromQuery] LoanQueryParameters query) =>
+        Ok(await _loans.GetOverdueAsync(query));
 }

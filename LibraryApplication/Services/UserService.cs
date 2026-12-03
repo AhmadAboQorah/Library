@@ -29,7 +29,7 @@ public class UserService : IUserService
             ?? throw new NotFoundException("User not found.");
 
         var now = DateTime.UtcNow;
-        var all = (await _loans.GetByUserAsync(userId))
+        var all = (await _loans.GetAllByUserAsync(userId))
             .OrderByDescending(l => l.LoanDate)
             .Select(l => new ProfileLoanDto
             {

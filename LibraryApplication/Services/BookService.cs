@@ -1,10 +1,12 @@
-﻿using LibraryApplication.DTOs;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.AuthorDtos;
 using LibraryApplication.DTOs.BookDtos;
 using LibraryApplication.Exceptions;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryDomain.Entities;
+using MapsterMapper;
 
 namespace LibraryApplication.Services;
 
@@ -14,33 +16,26 @@ public class BookService : IBookService
     private readonly IAuthorRepository _authors;
     private readonly ICategoryRepository _categories;
     private readonly IUnitOfWork _uow;
+    private readonly IMapper _mapper;
 
     public BookService(IBookRepository books, IAuthorRepository authors,
-                       ICategoryRepository categories, IUnitOfWork uow)
+                       ICategoryRepository categories, IUnitOfWork uow, IMapper mapper)
     {
         _books = books;
         _authors = authors;
         _categories = categories;
         _uow = uow;
+        _mapper = mapper;
     }
 
-    public async Task<PagedResult<BookDto>> SearchAsync(string? search, int? categoryId, int page, int pageSize)
-    {
-        var (items, total) = await _books.SearchAsync(search, categoryId, page, pageSize);
-        return new PagedResult<BookDto>
-        {
-            Items = items.Select(ToDto).ToList(),
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = total
-        };
-    }
+    public Task<PagedResult<BookDto>> SearchAsync(BookQueryParameters p) =>
+        _books.SearchAsync(p);     // الـ Repository يرجع الصفحة جاهزة (التقسيم داخل SQL)
 
     public async Task<BookDto> GetByIdAsync(int id)
     {
         var book = await _books.GetByIdAsync(id)
             ?? throw new NotFoundException("Book not found.");
-        return ToDto(book);
+        return _mapper.Map<BookDto>(book);
     }
 
     public async Task<BookDto> CreateAsync(CreateBookDto dto)
@@ -48,21 +43,14 @@ public class BookService : IBookService
         var authorIds = dto.AuthorIds.Distinct().ToList();
         await ValidateAsync(dto, authorIds, null);
 
-        var book = new Book
-        {
-            Title = dto.Title.Trim(),
-            ISBN = dto.ISBN.Trim(),
-            PublishYear = dto.PublishYear,
-            TotalCopies = dto.TotalCopies,
-            AvailableCopies = dto.TotalCopies,  
-            CategoryId = dto.CategoryId
-        };
+        var book = _mapper.Map<Book>(dto);
+
         foreach (var authorId in authorIds)
             book.BookAuthors.Add(new BookAuthor { AuthorId = authorId });
 
         await _books.AddAsync(book);
         await _uow.SaveChangesAsync();
-        return await GetByIdAsync(book.Id);   
+        return await GetByIdAsync(book.Id);
     }
 
     public async Task<BookDto> UpdateAsync(int id, UpdateBookDto dto)
@@ -120,20 +108,4 @@ public class BookService : IBookService
         if (await _books.IsbnExistsAsync(dto.ISBN.Trim(), excludeBookId))
             throw new BusinessRuleException("A book with this ISBN already exists.");
     }
-
-    private static BookDto ToDto(Book b) => new()
-    {
-        Id = b.Id,
-        Title = b.Title,
-        ISBN = b.ISBN,
-        PublishYear = b.PublishYear,
-        TotalCopies = b.TotalCopies,
-        AvailableCopies = b.AvailableCopies,
-        CategoryId = b.CategoryId,
-        CategoryName = b.Category?.Name ?? string.Empty,
-        Authors = b.BookAuthors
-            .Where(x => x.Author != null)
-            .Select(x => new AuthorDto { Id = x.Author.Id, Name = x.Author.Name, Bio = x.Author.Bio })
-            .ToList()
-    };
 }

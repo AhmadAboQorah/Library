@@ -1,8 +1,11 @@
-﻿using LibraryApplication.DTOs.AuthorDtos;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
+using LibraryApplication.DTOs.AuthorDtos;
 using LibraryApplication.Exceptions;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryDomain.Entities;
+using MapsterMapper;
 
 namespace LibraryApplication.Services;
 
@@ -10,38 +13,31 @@ public class AuthorService : IAuthorService
 {
     private readonly IAuthorRepository _authors;
     private readonly IUnitOfWork _uow;
+    private readonly IMapper _mapper;
 
-    public AuthorService(IAuthorRepository authors, IUnitOfWork uow)
+    public AuthorService(IAuthorRepository authors, IUnitOfWork uow, IMapper mapper)
     {
         _authors = authors;
         _uow = uow;
+        _mapper = mapper;
     }
 
-    public async Task<List<AuthorDto>> GetAllAsync()
-    {
-        var list = await _authors.GetAllAsync();
-        return list.Select(ToDto).ToList();
-    }
+    public Task<PagedResult<AuthorDto>> GetAllAsync(AuthorQueryParameters p) =>
+        _authors.GetAllAsync(p);
 
     public async Task<AuthorDto> GetByIdAsync(int id)
     {
         var author = await _authors.GetByIdAsync(id)
             ?? throw new NotFoundException("Author not found.");
-        return ToDto(author);
+        return _mapper.Map<AuthorDto>(author);
     }
 
     public async Task<AuthorDto> CreateAsync(SaveAuthorDto dto)
     {
-        var author = new Author
-        {
-            Name = dto.Name.Trim(),
-            Bio = dto.Bio?.Trim(),
-            Nationality = dto.Nationality?.Trim(),
-            BirthDate = dto.BirthDate
-        };
+        var author = _mapper.Map<Author>(dto);      // Trim تمّ داخل AuthorMappingConfig
         await _authors.AddAsync(author);
         await _uow.SaveChangesAsync();
-        return ToDto(author);
+        return _mapper.Map<AuthorDto>(author);
     }
 
     public async Task<AuthorDto> UpdateAsync(int id, SaveAuthorDto dto)
@@ -49,12 +45,9 @@ public class AuthorService : IAuthorService
         var author = await _authors.GetByIdAsync(id)
             ?? throw new NotFoundException("Author not found.");
 
-        author.Name = dto.Name.Trim();
-        author.Bio = dto.Bio?.Trim();
-        author.Nationality = dto.Nationality?.Trim();
-        author.BirthDate = dto.BirthDate;
+        _mapper.Map(dto, author);                   // ينسخ القيم فوق الكيان الموجود (EF يتتبعه)
         await _uow.SaveChangesAsync();
-        return ToDto(author);
+        return _mapper.Map<AuthorDto>(author);
     }
 
     public async Task DeleteAsync(int id)
@@ -74,39 +67,6 @@ public class AuthorService : IAuthorService
         var a = await _authors.GetWithBooksAsync(id)
             ?? throw new NotFoundException("Author not found.");
 
-        var books = (a.BookAuthors ?? new List<BookAuthor>())
-            .Select(ba => ba.Book!)
-            .OrderBy(b => b.PublishYear)
-            .Select(b => new AuthorBookDto
-            {
-                Id = b.Id,
-                Title = b.Title,
-                ISBN = b.ISBN,
-                PublishYear = b.PublishYear,
-                CategoryName = b.Category?.Name ?? "",
-                AvailableCopies = b.AvailableCopies,
-                TotalCopies = b.TotalCopies
-            }).ToList();
-
-        return new AuthorProfileDto
-        {
-            Id = a.Id,
-            Name = a.Name,
-            Bio = a.Bio,
-            Nationality = a.Nationality,
-            BirthDate = a.BirthDate,
-            BooksCount = books.Count,
-            Books = books
-        };
+        return _mapper.Map<AuthorProfileDto>(a);
     }
-
-    private static AuthorDto ToDto(Author a) => new()
-    {
-        Id = a.Id,
-        Name = a.Name,
-        Bio = a.Bio,
-        Nationality = a.Nationality,
-        BirthDate = a.BirthDate
-    };
-     
 }

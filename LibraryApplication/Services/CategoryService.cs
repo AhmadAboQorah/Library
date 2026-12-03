@@ -1,7 +1,10 @@
-﻿using LibraryApplication.DTOs.CategoryDtos;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
+using LibraryApplication.DTOs.CategoryDtos;
 using LibraryApplication.Exceptions;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryDomain.Entities;
+using MapsterMapper;
 
 namespace LibraryApplication.Services;
 
@@ -9,36 +12,35 @@ public class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _categories;
     private readonly IUnitOfWork _uow;
+    private readonly IMapper _mapper;
 
-    public CategoryService(ICategoryRepository categories, IUnitOfWork uow)
+    public CategoryService(ICategoryRepository categories, IUnitOfWork uow, IMapper mapper)
     {
         _categories = categories;
         _uow = uow;
+        _mapper = mapper;
     }
 
-    public async Task<List<CategoryDto>> GetAllAsync()
-    {
-        var list = await _categories.GetAllAsync();
-        return list.Select(ToDto).ToList();
-    }
+    public Task<PagedResult<CategoryDto>> GetAllAsync(CategoryQueryParameters p) =>
+        _categories.GetAllAsync(p);
 
     public async Task<CategoryDto> GetByIdAsync(int id)
     {
         var category = await _categories.GetByIdAsync(id)
             ?? throw new NotFoundException("Category not found.");
-        return ToDto(category);
+        return _mapper.Map<CategoryDto>(category);
     }
 
     public async Task<CategoryDto> CreateAsync(SaveCategoryDto dto)
     {
-        var name = dto.Name.Trim();
+        var name = dto.Name.Trim();     // نبقيه لفحص التكرار
         if (await _categories.NameExistsAsync(name))
             throw new BusinessRuleException("A category with this name already exists.");
 
-        var category = new Category { Name = name };
+        var category = _mapper.Map<Category>(dto);
         await _categories.AddAsync(category);
         await _uow.SaveChangesAsync();
-        return ToDto(category);
+        return _mapper.Map<CategoryDto>(category);
     }
 
     public async Task<CategoryDto> UpdateAsync(int id, SaveCategoryDto dto)
@@ -50,9 +52,9 @@ public class CategoryService : ICategoryService
         if (await _categories.NameExistsAsync(name, id))
             throw new BusinessRuleException("A category with this name already exists.");
 
-        category.Name = name;
+        _mapper.Map(dto, category);
         await _uow.SaveChangesAsync();
-        return ToDto(category);
+        return _mapper.Map<CategoryDto>(category);
     }
 
     public async Task DeleteAsync(int id)
@@ -66,6 +68,4 @@ public class CategoryService : ICategoryService
         _categories.Remove(category);
         await _uow.SaveChangesAsync();
     }
-
-    private static CategoryDto ToDto(Category c) => new() { Id = c.Id, Name = c.Name };
 }
