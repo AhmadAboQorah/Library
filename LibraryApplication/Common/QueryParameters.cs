@@ -1,4 +1,6 @@
-﻿namespace LibraryApplication.Common;
+﻿using LibraryDomain.Enums;
+
+namespace LibraryApplication.Common;
 
 public class QueryParameters
 {
@@ -15,6 +17,7 @@ public class QueryParameters
 public class BookQueryParameters : QueryParameters
 {
     public int? CategoryId { get; set; }
+    public BookPriority? Priority { get; set; }
 }
 
 public class AuthorQueryParameters : QueryParameters
@@ -27,6 +30,5 @@ public class CategoryQueryParameters : QueryParameters
 
 public class LoanQueryParameters : QueryParameters
 {
-    // active | overdue | returned (اختياري)
     public string? Status { get; set; }
 }

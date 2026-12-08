@@ -36,8 +36,14 @@ public class BookRepository : IBookRepository
         }
 
         if (p.CategoryId.HasValue)
+            {
             query = query.Where(b => b.CategoryId == p.CategoryId.Value);
+            }
 
+        if (p.Priority.HasValue)
+        { 
+            query = query.Where(b => b.Priority == p.Priority.Value);
+        }
         return await query
             .ApplySort(p.SortBy, p.SortDirection, BookSort.Fields, b => b.Title)
             .ProjectToType<BookDto>()

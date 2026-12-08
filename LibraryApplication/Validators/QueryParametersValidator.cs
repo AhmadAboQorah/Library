@@ -33,7 +33,10 @@ public abstract class QueryParametersValidator<T> : AbstractValidator<T> where T
 
 public class BookQueryParametersValidator : QueryParametersValidator<BookQueryParameters>
 {
-    public BookQueryParametersValidator() : base(BookSort.Fields.Keys) { }
+    public BookQueryParametersValidator() : base(BookSort.Fields.Keys)
+    {
+        RuleFor(x => x.Priority).IsInEnum().When(x => x.Priority.HasValue);
+    }
 }
 
 public class AuthorQueryParametersValidator : QueryParametersValidator<AuthorQueryParameters>

@@ -1,4 +1,6 @@
-﻿namespace LibraryDomain.Entities
+﻿using LibraryDomain.Enums;
+
+namespace LibraryDomain.Entities
 {
     public class Book
     {
@@ -12,6 +14,7 @@
         public Category? Category { get; set; }
         public ICollection<BookAuthor> BookAuthors { get; set; } = new List<BookAuthor>();
         public ICollection<Loan>? Loans { get; set; }
+        public BookPriority Priority { get; set; } = BookPriority.Medium;
 
     }
 }

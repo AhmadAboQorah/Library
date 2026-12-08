@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, services, lc) => lc
@@ -19,8 +20,9 @@ builder.Host.UseSerilog((ctx, services, lc) => lc
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
-builder.Services.AddControllers(o => o.Filters.Add<Library.Filters.ValidationFilter>());
-builder.Services.AddProblemDetails();
+builder.Services.AddControllers(o => o.Filters.Add<Library.Filters.ValidationFilter>())
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails(); builder.Services.AddProblemDetails();
 
 builder.Services
     .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

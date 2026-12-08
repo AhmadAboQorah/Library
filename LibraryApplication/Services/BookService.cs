@@ -7,11 +7,13 @@ using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryDomain.Entities;
 using MapsterMapper;
+using Microsoft.Extensions.Logging;
 
 namespace LibraryApplication.Services;
 
 public class BookService : IBookService
 {
+    private readonly ILogger<BookService> _logger;
     private readonly IBookRepository _books;
     private readonly IAuthorRepository _authors;
     private readonly ICategoryRepository _categories;
@@ -19,17 +21,19 @@ public class BookService : IBookService
     private readonly IMapper _mapper;
 
     public BookService(IBookRepository books, IAuthorRepository authors,
-                       ICategoryRepository categories, IUnitOfWork uow, IMapper mapper)
+                    ICategoryRepository categories, IUnitOfWork uow, IMapper mapper,
+                    ILogger<BookService> logger)
     {
         _books = books;
         _authors = authors;
         _categories = categories;
         _uow = uow;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public Task<PagedResult<BookDto>> SearchAsync(BookQueryParameters p) =>
-        _books.SearchAsync(p);     // الـ Repository يرجع الصفحة جاهزة (التقسيم داخل SQL)
+        _books.SearchAsync(p);     
 
     public async Task<BookDto> GetByIdAsync(int id)
     {
@@ -66,12 +70,15 @@ public class BookService : IBookService
             throw new BusinessRuleException(
                 $"TotalCopies cannot be less than the {onLoan} copies currently on loan.");
 
+        var oldPriority = book.Priority;                 
+
         book.Title = dto.Title.Trim();
         book.ISBN = dto.ISBN.Trim();
         book.PublishYear = dto.PublishYear;
         book.TotalCopies = dto.TotalCopies;
         book.AvailableCopies = dto.TotalCopies - onLoan;
         book.CategoryId = dto.CategoryId;
+        book.Priority = dto.Priority;
 
         var toRemove = book.BookAuthors.Where(x => !authorIds.Contains(x.AuthorId)).ToList();
         foreach (var link in toRemove)
@@ -81,6 +88,14 @@ public class BookService : IBookService
             book.BookAuthors.Add(new BookAuthor { BookId = book.Id, AuthorId = authorId });
 
         await _uow.SaveChangesAsync();
+
+        if (oldPriority != book.Priority)               
+        {
+            _logger.LogInformation(
+                "Book priority changed. BookId={BookId} OldPriority={OldPriority} NewPriority={NewPriority}",
+                book.Id, oldPriority, book.Priority);
+        }
+
         return await GetByIdAsync(id);
     }
 
