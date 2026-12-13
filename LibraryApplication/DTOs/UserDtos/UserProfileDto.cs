@@ -12,6 +12,7 @@ public class UserProfileDto
     public int ActiveLoans { get; set; }
     public int OverdueLoans { get; set; }
     public int ReturnedLoans { get; set; }
+    public string? AvatarUrl { get; set; }
     public List<ProfileLoanDto> RecentLoans { get; set; } = new();
 }
 

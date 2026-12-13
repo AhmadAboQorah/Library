@@ -19,6 +19,8 @@ namespace LibraryDomain.Entities
         public UserRole Role { get; set; }
         public string? PhoneNumber { get; set; }
         public ICollection<Loan>? Loans  { get; set; }
+        public string? AvatarUrl { get; set; }
+
 
     }
 }

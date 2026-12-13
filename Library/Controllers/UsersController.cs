@@ -29,4 +29,15 @@ public class UsersController : ControllerBase
         await _service.ChangePasswordAsync(User.GetUserId(), dto);
         return NoContent();
     }
+    [Authorize]
+    [HttpPost("avatar")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatar(IFormFile file)
+    {
+        await using var stream = file.OpenReadStream();
+        var url = await _service.UploadAvatarAsync(User.GetUserId(), stream, file.FileName, file.Length);
+        return Ok(new { avatarUrl = url });
+    }
+
+
 }

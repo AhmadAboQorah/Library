@@ -93,6 +93,7 @@ app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("Frontend");
+app.UseStaticFiles();         
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

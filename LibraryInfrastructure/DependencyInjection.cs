@@ -1,5 +1,6 @@
 ﻿using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
+using LibraryApplication.Interfaces.IServices;
 using LibraryInfrastructure.Auth;
 using LibraryInfrastructure.Persistence;
 using LibraryInfrastructure.Repositories;
@@ -38,6 +39,7 @@ public static class DependencyInjection
         .Validate(s => s.ExpiryMinutes > 0, "Jwt:ExpiryMinutes must be positive.")
         .ValidateOnStart();
 
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
 
