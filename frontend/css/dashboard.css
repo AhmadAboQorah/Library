@@ -12,27 +12,30 @@
   padding: 24px 26px;
   margin-bottom: 20px;
   border-radius: 14px;
-  color: #fff;
+  color: var(--text);
+  border: 1px solid var(--border);
   background:
     radial-gradient(
       900px 260px at 100% 0%,
-      rgba(37, 99, 235, 0.55),
+      rgba(37, 99, 235, 0.16),
       transparent 60%
     ),
-    linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    linear-gradient(135deg, #ffffff 0%, #eef3ff 100%);
+  box-shadow: var(--shadow-sm);
 }
 .dash-hero .avatar {
   width: 64px;
   height: 64px;
   font-size: 24px;
-  border: 3px solid rgba(255, 255, 255, 0.25);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
 }
 .dash-hero-text {
   flex: 1 1 260px;
   min-width: 0;
 }
 .dash-hero h1 {
-  color: #fff;
+  color: var(--text);
   margin: 0 0 4px;
   font-size: 26px;
   line-height: 1.2;
@@ -40,7 +43,7 @@
 }
 .dash-hero p {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--muted);
   font-size: 14px;
 }
 .dash-hero-actions {
@@ -64,22 +67,60 @@
   height: 16px;
 }
 .dash-btn.primary {
-  background: #fff;
-  color: #0f172a;
+  background: var(--primary);
+  color: #fff;
 }
 .dash-btn.ghost {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.25);
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--border);
 }
 .dash-btn:hover {
-  filter: brightness(0.95);
+  filter: brightness(0.96);
   text-decoration: none;
 }
 main.dash a.dash-btn.primary {
-  color: #0f172a;
+  color: #fff;
 }
 main.dash a.dash-btn.ghost {
+  color: var(--text);
+}
+
+/* dark theme: the banner goes dark too */
+:root[data-theme="dark"] .dash-hero {
+  color: #fff;
+  border-color: transparent;
+  background:
+    radial-gradient(
+      900px 260px at 100% 0%,
+      rgba(37, 99, 235, 0.55),
+      transparent 60%
+    ),
+    linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+}
+:root[data-theme="dark"] .dash-hero .avatar {
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+:root[data-theme="dark"] .dash-hero h1 {
+  color: #fff;
+}
+:root[data-theme="dark"] .dash-hero p {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .dash-btn.primary {
+  background: #fff;
+  color: #0f172a;
+}
+:root[data-theme="dark"] main.dash a.dash-btn.primary {
+  color: #0f172a;
+}
+:root[data-theme="dark"] .dash-btn.ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+:root[data-theme="dark"] main.dash a.dash-btn.ghost {
   color: #fff;
 }
 
