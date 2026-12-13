@@ -1,4 +1,6 @@
-﻿using LibraryApplication.DTOs.AuthorDtos;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
+using LibraryApplication.DTOs.AuthorDtos;
 using LibraryApplication.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +15,8 @@ public class AuthorsController : ControllerBase
     public AuthorsController(IAuthorService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<List<AuthorDto>>> GetAll() => Ok(await _service.GetAllAsync());
+    public async Task<ActionResult<PagedResult<AuthorDto>>> GetAll([FromQuery] AuthorQueryParameters query) =>
+        Ok(await _service.GetAllAsync(query));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<AuthorDto>> GetById(int id) => Ok(await _service.GetByIdAsync(id));
@@ -38,8 +41,9 @@ public class AuthorsController : ControllerBase
         await _service.DeleteAsync(id);
         return NoContent();
     }
+
     [HttpGet("{id:int}/profile")]
-    [Authorize]   
+    [Authorize]
     public async Task<ActionResult<AuthorProfileDto>> GetProfile(int id) =>
-    Ok(await _service.GetProfileAsync(id));
+        Ok(await _service.GetProfileAsync(id));
 }

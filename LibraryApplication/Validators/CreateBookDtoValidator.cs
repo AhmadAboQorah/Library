@@ -19,5 +19,6 @@ public class CreateBookDtoValidator : AbstractValidator<CreateBookDto>
         RuleFor(x => x.CategoryId).GreaterThan(0).WithMessage("Category is required.");
         RuleFor(x => x.AuthorIds).NotEmpty().WithMessage("A book needs at least one author.");
         RuleForEach(x => x.AuthorIds).GreaterThan(0).WithMessage("Author id is invalid.");
+        RuleFor(x => x.Priority).IsInEnum().WithMessage("Priority must be Low, Medium or High.");
     }
 }

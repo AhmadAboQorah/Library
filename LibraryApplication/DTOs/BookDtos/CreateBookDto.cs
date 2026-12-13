@@ -1,4 +1,5 @@
-﻿using System;
+﻿using LibraryDomain.Enums;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -18,6 +19,7 @@ namespace LibraryApplication.DTOs.BookDtos
         public int CategoryId { get; set; }
 
         public List<int> AuthorIds { get; set; } = new();
+        public BookPriority Priority { get; set; } = BookPriority.Medium;
     }
 
 }

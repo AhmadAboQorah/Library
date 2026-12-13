@@ -5,7 +5,7 @@ const tabLogin = document.getElementById("tabLogin");
 const tabRegister = document.getElementById("tabRegister");
 
 renderNav("login");
-if (Session.isLoggedIn()) location.href = "books.html";
+if (Session.isLoggedIn()) location.href = "dashboard.html";
 if (new URLSearchParams(location.search).get("expired")) {
   showMessage(msg, "Your session expired. Please log in again.", "error");
 }
@@ -22,16 +22,21 @@ tabRegister.addEventListener("click", () => switchTab(true));
 
 async function login(email, password) {
   const data = await api("/api/auth/login", {
-    method: "POST", body: { email, password }, protectedCall: false,
+    method: "POST",
+    body: { email, password },
+    protectedCall: false,
   });
-  Session.save(data.token, data.user);   // token goes to localStorage
-  location.href = "books.html";
+  Session.save(data.token, data.user); // token goes to localStorage
+  location.href = "dashboard.html";
 }
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await login(document.getElementById("lEmail").value, document.getElementById("lPassword").value);
+    await login(
+      document.getElementById("lEmail").value,
+      document.getElementById("lPassword").value,
+    );
   } catch (err) {
     showMessage(msg, err.message);
   }
@@ -43,10 +48,15 @@ registerForm.addEventListener("submit", async (e) => {
   const password = document.getElementById("rPassword").value;
   try {
     await api("/api/auth/register", {
-      method: "POST", protectedCall: false,
-      body: { fullName: document.getElementById("rName").value, email, password },
+      method: "POST",
+      protectedCall: false,
+      body: {
+        fullName: document.getElementById("rName").value,
+        email,
+        password,
+      },
     });
-    await login(email, password);   // log the new member in straight away
+    await login(email, password); // log the new member in straight away
   } catch (err) {
     showMessage(msg, err.message);
   }

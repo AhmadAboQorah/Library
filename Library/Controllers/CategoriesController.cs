@@ -1,4 +1,6 @@
-﻿using LibraryApplication.DTOs.CategoryDtos;
+﻿using LibraryApplication.Common;
+using LibraryApplication.DTOs;
+using LibraryApplication.DTOs.CategoryDtos;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +16,8 @@ public class CategoriesController : ControllerBase
     public CategoriesController(ICategoryService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<List<CategoryDto>>> GetAll() => Ok(await _service.GetAllAsync());
+    public async Task<ActionResult<PagedResult<CategoryDto>>> GetAll([FromQuery] CategoryQueryParameters query) =>
+        Ok(await _service.GetAllAsync(query));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CategoryDto>> GetById(int id) => Ok(await _service.GetByIdAsync(id));

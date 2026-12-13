@@ -1,7 +1,9 @@
 ﻿using LibraryApplication.DTOs.AuthDtos;
 using LibraryApplication.DTOs.UserDtos;
 using LibraryApplication.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Library.Controllers;
 
@@ -10,7 +12,13 @@ namespace Library.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
-    public AuthController(IAuthService auth) => _auth = auth;
+    private readonly ILogger<AuthController> _logger;
+
+    public AuthController(IAuthService auth, ILogger<AuthController> logger)
+    {
+        _auth = auth;
+        _logger = logger;
+    }
 
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto dto)
@@ -22,4 +30,13 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto) =>
         Ok(await _auth.LoginAsync(dto));
+
+    [Authorize]
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        _logger.LogInformation("User logged out. UserId={UserId}", userId);
+        return NoContent();
+    }
 }

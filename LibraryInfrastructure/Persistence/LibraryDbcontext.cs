@@ -4,11 +4,12 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using LibraryDomain.Entities;
 using LibraryApplication.Interfaces.IRepository;
+using LibraryDomain.Enums;
 
 
 namespace LibraryInfrastructure.Persistence
 {
-    public class LibraryDbcontext : DbContext , IUnitOfWork
+    public class LibraryDbcontext : DbContext
     {
         public LibraryDbcontext(DbContextOptions<LibraryDbcontext> options) : base(options)
         {
@@ -70,6 +71,7 @@ namespace LibraryInfrastructure.Persistence
 
             modelBuilder.Entity<Book>(e =>
             {
+                e.Property(b => b.Priority).HasDefaultValue(BookPriority.Medium);
                 e.Property(b => b.Title).IsRequired().HasMaxLength(250);
                 e.Property(b => b.ISBN).IsRequired().HasMaxLength(20);
                 e.HasIndex(b => b.ISBN).IsUnique();

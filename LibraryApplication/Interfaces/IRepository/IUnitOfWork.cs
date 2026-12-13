@@ -1,11 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using LibraryApplication.Interfaces.IRepository;
 
-namespace LibraryApplication.Interfaces.IRepository
+public interface IUnitOfWork
 {
-    public interface IUnitOfWork
-    {
-        Task<int> SaveChangesAsync(CancellationToken ct = default);
-    }
+    IUserRepository Users { get; }
+    IBookRepository Books { get; }
+    IAuthorRepository Authors { get; }
+    ICategoryRepository Categories { get; }
+    ILoanRepository Loans { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
