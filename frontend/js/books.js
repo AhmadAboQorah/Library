@@ -12,13 +12,14 @@ const PAGE_SIZE = 10;
 
 renderNav("books");
 
-// ---------- load data ----------
 async function loadLookups() {
   try {
-    [categories, authors] = await Promise.all([
-      api("/api/categories"),
-      api("/api/authors"),
+    const [cats, auths] = await Promise.all([
+      api("/api/categories?pageSize=50"),
+      api("/api/authors?pageSize=50"),
     ]);
+    categories = cats.items;
+    authors = auths.items;
     for (const c of categories)
       categoryFilter.append(el("option", { value: c.id }, c.name));
   } catch (err) {

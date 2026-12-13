@@ -4,6 +4,7 @@ $(function () {
 
   const $msg = $("#msg");
   const $box = $("#profile");
+  let avatarUrl = null;
 
   load();
 
@@ -58,6 +59,15 @@ $(function () {
       .join("")
       .toUpperCase();
   }
+  function paintAvatar($el, url, name) {
+    if (url) {
+      $el
+        .text("")
+        .css("background", `url("${API_BASE}${url}") center / cover no-repeat`);
+    } else {
+      $el.text(initials(name)).css("background", `hsl(${hueOf(name)},55%,42%)`);
+    }
+  }
   function pill(text) {
     return $("<span>").addClass("pill").text(text);
   }
@@ -100,13 +110,16 @@ $(function () {
   function render(p) {
     document.title = p.fullName + " – Library";
 
+    avatarUrl = p.avatarUrl || null;
+    updateNavAvatar(avatarUrl);
+    const $avatar = $("<div>").addClass("avatar js-avatar");
+    paintAvatar($avatar, avatarUrl, p.fullName);
+    const $avatarOut = $("<div>").addClass("avatar-msg");
+
     const $header = $("<div>")
       .addClass("card profile-head")
       .append(
-        $("<div>")
-          .addClass("avatar js-avatar")
-          .css("background", `hsl(${hueOf(p.fullName)},55%,42%)`)
-          .text(initials(p.fullName)),
+        buildAvatarPicker($avatar, $avatarOut),
         $("<div>").append(
           $("<h1>").addClass("profile-name js-name").text(p.fullName),
           $("<div>")
@@ -118,6 +131,10 @@ $(function () {
                 .text("📞 " + (p.phoneNumber || "No phone")),
               pill(p.role === "Admin" ? "🛡️ Administrator" : "📖 Member"),
             ),
+          $("<div>")
+            .addClass("avatar-hint muted")
+            .text("Click the photo to change it · JPG, PNG or WebP · max 2 MB"),
+          $avatarOut,
         ),
       );
 
@@ -189,6 +206,90 @@ $(function () {
     );
   }
 
+  // ---------- avatar upload ----------
+  const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp"];
+  const AVATAR_MAX = 2 * 1024 * 1024; // keep in sync with Upload:MaxAvatarBytes
+
+  function buildAvatarPicker($avatar, $out) {
+    const $file = $("<input>").attr({
+      type: "file",
+      accept: AVATAR_TYPES.join(","),
+      hidden: true,
+    });
+    const $overlay = $("<span>").addClass("avatar-overlay").text("📷 Change");
+    const $badge = $("<span>")
+      .addClass("avatar-badge")
+      .attr("aria-hidden", "true")
+      .text("📷");
+    const $btn = $("<button>")
+      .attr({
+        type: "button",
+        title: "Change profile photo",
+        "aria-label": "Change profile photo",
+      })
+      .addClass("avatar-wrap")
+      .append($avatar, $overlay, $badge);
+
+    $btn.on("click", function () {
+      $file.trigger("click");
+    });
+
+    $file.on("change", function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      if (!AVATAR_TYPES.includes(file.type)) {
+        this.value = "";
+        return flash($out, "Please choose a JPG, PNG or WebP image.", "error");
+      }
+      if (file.size > AVATAR_MAX) {
+        this.value = "";
+        return flash($out, "Image must be 2 MB or smaller.", "error");
+      }
+
+      // instant preview, then upload
+      const previous = avatarUrl;
+      const name = $(".js-name").text();
+      const preview = URL.createObjectURL(file);
+      $avatar
+        .text("")
+        .css("background", `url("${preview}") center / cover no-repeat`);
+      $btn.addClass("is-busy").prop("disabled", true);
+      $overlay.text("Uploading…");
+      $out.empty();
+
+      const data = new FormData();
+      data.append("file", file); // must match the IFormFile parameter name in the controller
+
+      $.ajax({
+        url: API_BASE + "/api/users/me/avatar",
+        method: "POST",
+        data: data,
+        processData: false, // do not turn FormData into a string
+        contentType: false, // the browser sets multipart/form-data with its boundary
+        headers: { Authorization: "Bearer " + Session.token() },
+      })
+        .done(function (res) {
+          avatarUrl = res.avatarUrl;
+          updateNavAvatar(avatarUrl);
+          paintAvatar($avatar, avatarUrl, name);
+          flash($out, "Profile photo updated.", "success");
+        })
+        .fail(function (xhr) {
+          paintAvatar($avatar, previous, name); // put the old picture back
+          flash($out, errorText(xhr), "error");
+        })
+        .always(function () {
+          URL.revokeObjectURL(preview);
+          $file.val("");
+          $overlay.text("📷 Change");
+          $btn.removeClass("is-busy").prop("disabled", false);
+        });
+    });
+
+    return $("<div>").addClass("avatar-picker").append($btn, $file);
+  }
+
   // ---------- edit details ----------
   function buildInfoForm(p) {
     const $name = $("<input>")
@@ -223,11 +324,10 @@ $(function () {
       })
         .done(function (u) {
           Session.save(Session.token(), u);
+          updateNavAvatar(avatarUrl); // u has no avatarUrl; keep the nav photo
           renderNav("profile");
           $(".js-name").text(u.fullName);
-          $(".js-avatar")
-            .text(initials(u.fullName))
-            .css("background", `hsl(${hueOf(u.fullName)},55%,42%)`);
+          paintAvatar($(".js-avatar"), avatarUrl, u.fullName);
           $(".js-phone").text("📞 " + ($phone.val().trim() || "No phone"));
           flash($out, "Profile updated.", "success");
         })

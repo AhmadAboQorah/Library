@@ -31,7 +31,6 @@ public static class DependencyInjectionApplication
 
         services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 
-        // Mapster: اكتشاف ملفات *MappingConfig تلقائياً
         var mapsterConfig = TypeAdapterConfig.GlobalSettings;
         mapsterConfig.Scan(typeof(DependencyInjectionApplication).Assembly);
         services.AddSingleton(mapsterConfig);
