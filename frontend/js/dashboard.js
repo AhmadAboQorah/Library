@@ -432,7 +432,9 @@
         el(
           "tr",
           {},
-          ["Book", "Member", "Due", "Late by"].map((h) => el("th", {}, h)),
+          ["Book", "Member", "Due", "Late by", "Fee"].map((h) =>
+            el("th", {}, h),
+          ),
         ),
       ),
       el(
@@ -455,6 +457,11 @@
                   { class: "chip bad" },
                   plural(Math.max(-daysFromToday(l.dueDate), 1), "day"),
                 ),
+              ),
+              el(
+                "td",
+                {},
+                Number(l.lateFee) > 0 ? Number(l.lateFee).toFixed(2) : "—",
               ),
             ),
           ),

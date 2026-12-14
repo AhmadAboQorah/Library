@@ -2,11 +2,12 @@
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CreateLoanDtos;
 using LibraryApplication.Exceptions;
+using LibraryApplication.Fees;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
+using LibraryApplication.Settings;
 using LibraryDomain.Entities;
 using MapsterMapper;
-using LibraryApplication.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -14,6 +15,7 @@ namespace LibraryApplication.Services;
 
 public class LoanService : ILoanService
 {
+    private readonly LateFeeCalculator _calculator;
     private readonly LoanSettings _settings;
     private readonly ILoanRepository _loans;
     private readonly IBookRepository _books;
@@ -21,10 +23,11 @@ public class LoanService : ILoanService
     private readonly ILogger<LoanService> _logger;
     private readonly IMapper _mapper;
 
-    public LoanService(ILoanRepository loans, IBookRepository books, IUnitOfWork uow,
+    public LoanService(LateFeeCalculator  calculator,ILoanRepository loans, IBookRepository books, IUnitOfWork uow,
                        ILogger<LoanService> logger, IMapper mapper,
                        IOptions<LoanSettings> options)
     {
+        _calculator = calculator;
         _loans = loans;
         _books = books;
         _uow = uow;
@@ -67,7 +70,7 @@ public class LoanService : ILoanService
             "Book borrowed. UserId={UserId} BookId={BookId} LoanId={LoanId} DueDate={DueDate}",
             userId, bookId, loan.Id, loan.DueDate);
 
-        return _mapper.Map<LoanDto>(loan);
+        return WithFee(_mapper.Map<LoanDto>(loan));
     }
 
     public async Task<LoanDto> ReturnAsync(int userId, int loanId)
@@ -93,12 +96,26 @@ public class LoanService : ILoanService
             "Book returned. UserId={UserId} LoanId={LoanId} BookId={BookId}",
             userId, loanId, loan.BookId);
 
-        return _mapper.Map<LoanDto>(loan);
+        return WithFee(_mapper.Map<LoanDto>(loan));
     }
 
-    public Task<PagedResult<LoanDto>> GetMyLoansAsync(int userId, LoanQueryParameters p) =>
-        _loans.GetByUserAsync(userId, p);
+    public async Task<PagedResult<LoanDto>> GetMyLoansAsync(int userId, LoanQueryParameters p)
+    {
+        var result = await _loans.GetByUserAsync(userId, p);
+        foreach (var dto in result.Items) WithFee(dto);
+        return result;
+    }
 
-    public Task<PagedResult<LoanDto>> GetOverdueAsync(LoanQueryParameters p) =>
-        _loans.GetOverdueAsync(DateTime.UtcNow, p);
+    public async Task<PagedResult<LoanDto>> GetOverdueAsync(LoanQueryParameters p)
+    {
+        var result = await _loans.GetOverdueAsync(DateTime.UtcNow, p);
+        foreach (var dto in result.Items) WithFee(dto);
+        return result;
+    }
+
+    private LoanDto WithFee(LoanDto dto)
+    {
+        dto.LateFee = _calculator.Calculate(dto.LoanDate, dto.DueDate, dto.ReturnDate);
+        return dto;
+    }
 }

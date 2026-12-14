@@ -2,7 +2,9 @@
 using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CreateLoanDtos;
+using LibraryApplication.Fees;
 using LibraryApplication.Interfaces;
+using LibraryApplication.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -37,4 +39,5 @@ public class LoansController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<PagedResult<LoanDto>>> Overdue([FromQuery] LoanQueryParameters query) =>
         Ok(await _loans.GetOverdueAsync(query));
+   
 }

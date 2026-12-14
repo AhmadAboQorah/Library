@@ -15,6 +15,7 @@ namespace LibraryApplication.DTOs.CreateLoanDtos
         public DateTime DueDate { get; set; }
         public DateTime? ReturnDate { get; set; }
         public bool IsOverdue { get; set; }
-        public string Status { get; set; } = string.Empty;   
+        public string Status { get; set; } = string.Empty;
+        public decimal LateFee { get; set; }
     }
 }

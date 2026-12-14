@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using LibraryApplication.Fees;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
 using LibraryApplication.Services;
@@ -22,12 +23,15 @@ public static class DependencyInjectionApplication
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
 
+
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IBookService, BookService>();
         services.AddScoped<IAuthorService, AuthorService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ILoanService, LoanService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<LateFeeCalculator>();
 
         services.AddValidatorsFromAssemblyContaining<LoginDtoValidator>();
 
