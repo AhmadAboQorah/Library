@@ -23,9 +23,33 @@
   function plural(n, word) {
     return n + " " + word + (n === 1 ? "" : "s");
   }
-  function greeting() {
+  // a different welcome for each part of the day
+  function greetingFor(first) {
     const h = new Date().getHours();
-    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    if (h >= 5 && h < 12)
+      return {
+        title: `Good morning, ${first}`,
+        sub: "A fresh day and a fresh chapter. What will you read today?",
+      };
+    if (h >= 12 && h < 17)
+      return {
+        title: `Good afternoon, ${first}`,
+        sub: "Here is where your reading stands today.",
+      };
+    if (h >= 17 && h < 21)
+      return {
+        title: `Good evening, ${first}`,
+        sub: "Time to wind down with a good book.",
+      };
+    if (h >= 21)
+      return {
+        title: `Winding down, ${first}?`,
+        sub: "One more chapter before bed sounds right.",
+      };
+    return {
+      title: `Still up, ${first}?`,
+      sub: "The library never sleeps, but you should. Keep it short tonight.",
+    };
   }
   function hueOf(name) {
     let h = 0;
@@ -96,6 +120,7 @@
 
   function hero(user, subtitle) {
     const first = user.fullName.split(" ")[0];
+    const hello = greetingFor(first);
     const actions = isAdmin
       ? [
           el(
@@ -132,8 +157,8 @@
       el(
         "div",
         { class: "dash-hero-text" },
-        el("h1", {}, `${greeting()}, ${first}`),
-        el("p", {}, subtitle),
+        el("h1", {}, hello.title),
+        el("p", {}, subtitle || hello.sub),
       ),
       el("div", { class: "dash-hero-actions" }, actions),
     );
@@ -407,7 +432,9 @@
         el(
           "tr",
           {},
-          ["Book", "Member", "Due", "Late by"].map((h) => el("th", {}, h)),
+          ["Book", "Member", "Due", "Late by", "Fee"].map((h) =>
+            el("th", {}, h),
+          ),
         ),
       ),
       el(
@@ -430,6 +457,11 @@
                   { class: "chip bad" },
                   plural(Math.max(-daysFromToday(l.dueDate), 1), "day"),
                 ),
+              ),
+              el(
+                "td",
+                {},
+                Number(l.lateFee) > 0 ? Number(l.lateFee).toFixed(2) : "—",
               ),
             ),
           ),
@@ -529,7 +561,7 @@
         user,
         overdueNow > 0
           ? `You have ${plural(overdueNow, "overdue loan")}. Please return ${overdueNow === 1 ? "it" : "them"} soon.`
-          : "Here is where your reading stands today.",
+          : null,
       ),
     );
 
