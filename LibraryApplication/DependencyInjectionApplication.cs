@@ -22,13 +22,12 @@ public static class DependencyInjectionApplication
             .Validate(s => s.LoanDays > 0 && s.MaxActiveLoans > 0,
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
+        services.AddMediatR(cfg =>
+     cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly));
+        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
 
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IBookService, BookService>();
-        services.AddScoped<IAuthorService, AuthorService>();
-        services.AddScoped<ICategoryService, CategoryService>();
-        services.AddScoped<ILoanService, LoanService>();
         services.AddScoped<IUserService, UserService>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<LateFeeCalculator>();

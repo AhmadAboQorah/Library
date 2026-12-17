@@ -20,7 +20,7 @@ namespace LibraryInfrastructure.Repositories
             _db = db;
         }
         public Task<List<Loan>> GetAllByUserAsync(int userId) =>
-    _db.Loans.AsNoTracking()
+         _db.Loans.AsNoTracking()
         .Include(l => l.Book)
         .Where(l => l.UserId == userId)
         .ToListAsync();
