@@ -1,8 +1,12 @@
 ﻿using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CategoryDtos;
-using LibraryApplication.Interfaces;
-using LibraryApplication.Interfaces.IRepository;
+using LibraryApplication.Features.Categories.Commands.CreateCategory;
+using LibraryApplication.Features.Categories.Commands.DeleteCategory;
+using LibraryApplication.Features.Categories.Commands.UpdateCategory;
+using LibraryApplication.Features.Categories.Queries.GetCategories;
+using LibraryApplication.Features.Categories.Queries.GetCategoryById;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,34 +16,39 @@ namespace Library.Controllers;
 [Route("api/categories")]
 public class CategoriesController : ControllerBase
 {
-    private readonly ICategoryService _service;
-    public CategoriesController(ICategoryService service) => _service = service;
+    private readonly ISender _sender;
+    public CategoriesController(ISender sender) => _sender = sender;
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<CategoryDto>>> GetAll([FromQuery] CategoryQueryParameters query) =>
-        Ok(await _service.GetAllAsync(query));
+        Ok(await _sender.Send(new GetCategoriesQuery(query)));
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<CategoryDto>> GetById(int id) => Ok(await _service.GetByIdAsync(id));
+    public async Task<ActionResult<CategoryDto>> GetById(int id) =>
+        Ok(await _sender.Send(new GetCategoryByIdQuery(id)));
 
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<CategoryDto>> Create(SaveCategoryDto dto)
     {
-        var created = await _service.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        var id = await _sender.Send(new CreateCategoryCommand(dto));
+        var created = await _sender.Send(new GetCategoryByIdQuery(id));
+        return CreatedAtAction(nameof(GetById), new { id }, created);
     }
 
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
-    public async Task<ActionResult<CategoryDto>> Update(int id, SaveCategoryDto dto) =>
-        Ok(await _service.UpdateAsync(id, dto));
+    public async Task<ActionResult<CategoryDto>> Update(int id, SaveCategoryDto dto)
+    {
+        await _sender.Send(new UpdateCategoryCommand(id, dto));
+        return Ok(await _sender.Send(new GetCategoryByIdQuery(id)));
+    }
 
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
-        await _service.DeleteAsync(id);
+        await _sender.Send(new DeleteCategoryCommand(id));
         return NoContent();
     }
 }

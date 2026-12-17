@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using LibraryApplication.Behaviors;
 using LibraryApplication.Fees;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
@@ -23,12 +24,19 @@ public static class DependencyInjectionApplication
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
 
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly);
+
+            // Order matters: the first one registered is the OUTERMOST layer.
+            // Logging wraps everything, so it also times and records requests that fail validation.
+            // Validation comes next, so invalid input is rejected before the Handler ever runs.
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
         services.AddScoped<IAuthService, AuthService>();
-        services.AddScoped<IBookService, BookService>();
-        services.AddScoped<IAuthorService, AuthorService>();
-        services.AddScoped<ICategoryService, CategoryService>();
-        services.AddScoped<ILoanService, LoanService>();
         services.AddScoped<IUserService, UserService>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<LateFeeCalculator>();

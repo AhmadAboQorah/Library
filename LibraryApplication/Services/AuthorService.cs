@@ -34,7 +34,7 @@ public class AuthorService : IAuthorService
 
     public async Task<AuthorDto> CreateAsync(SaveAuthorDto dto)
     {
-        var author = _mapper.Map<Author>(dto);      // Trim تمّ داخل AuthorMappingConfig
+        var author = _mapper.Map<Author>(dto);     
         await _authors.AddAsync(author);
         await _uow.SaveChangesAsync();
         return _mapper.Map<AuthorDto>(author);
@@ -45,7 +45,7 @@ public class AuthorService : IAuthorService
         var author = await _authors.GetByIdAsync(id)
             ?? throw new NotFoundException("Author not found.");
 
-        _mapper.Map(dto, author);                   // ينسخ القيم فوق الكيان الموجود (EF يتتبعه)
+        _mapper.Map(dto, author);                  
         await _uow.SaveChangesAsync();
         return _mapper.Map<AuthorDto>(author);
     }
