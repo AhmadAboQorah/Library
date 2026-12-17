@@ -33,7 +33,7 @@ public class CategoryService : ICategoryService
 
     public async Task<CategoryDto> CreateAsync(SaveCategoryDto dto)
     {
-        var name = dto.Name.Trim();     // نبقيه لفحص التكرار
+        var name = dto.Name.Trim();  
         if (await _categories.NameExistsAsync(name))
             throw new BusinessRuleException("A category with this name already exists.");
 
