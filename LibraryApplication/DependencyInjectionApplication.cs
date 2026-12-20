@@ -23,6 +23,9 @@ public static class DependencyInjectionApplication
             .Validate(s => s.LoanDays > 0 && s.MaxActiveLoans > 0,
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
+        services.AddMediatR(cfg =>
+     cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly));
+        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
         services.AddMediatR(cfg =>
         {
