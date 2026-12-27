@@ -56,15 +56,16 @@ public class BorrowLoanCommandHandler : IRequestHandler<BorrowLoanCommand, LoanD
             throw new BusinessRuleException("You already have an active loan for this book.");
 
         var now = DateTime.UtcNow;
+        var dueDate = now.AddDays(_settings.LoanDays);
         var loan = new Loan
         {
             BookId = bookId,
             UserId = userId,
             LoanDate = now,
-            DueDate = now.AddDays(_settings.LoanDays),
+            DueDate = dueDate,
             Book = book
         };
-        book.AvailableCopies--;
+        book.Borrow(userId, dueDate);  
 
         await _loans.AddAsync(loan);
         await _uow.SaveChangesAsync();

@@ -1,4 +1,5 @@
-﻿using LibraryApplication.Common;
+﻿using LibraryApplication.Authorization;
+using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.AuthorDtos;
 using LibraryApplication.Features.Authors.Commands.CreateAuthor;
@@ -29,7 +30,7 @@ public class AuthorsController : ControllerBase
         Ok(await _sender.Send(new GetAuthorByIdQuery(id)));
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<AuthorDto>> Create(SaveAuthorDto dto)
     {
         var id = await _sender.Send(new CreateAuthorCommand(dto));
@@ -38,7 +39,7 @@ public class AuthorsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<AuthorDto>> Update(int id, SaveAuthorDto dto)
     {
         await _sender.Send(new UpdateAuthorCommand(id, dto));
@@ -46,7 +47,7 @@ public class AuthorsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<IActionResult> Delete(int id)
     {
         await _sender.Send(new DeleteAuthorCommand(id));

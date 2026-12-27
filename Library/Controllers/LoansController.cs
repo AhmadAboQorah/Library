@@ -1,4 +1,5 @@
 ﻿using Library.Extensions;
+using LibraryApplication.Authorization;
 using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CreateLoanDtos;
@@ -20,7 +21,7 @@ public class LoansController : ControllerBase
     public LoansController(ISender sender) => _sender = sender;
 
     [HttpPost]
-    [Authorize(Roles = "User")]
+    [Authorize(policy: Policies.CanBorrowBooks)]
     public async Task<ActionResult<LoanDto>> Borrow(CreateLoanDto dto)
     {
         var loan = await _sender.Send(new BorrowLoanCommand(User.GetUserId(), dto.BookId));
@@ -28,17 +29,17 @@ public class LoansController : ControllerBase
     }
 
     [HttpPut("{id:int}/return")]
-    [Authorize(Roles = "User")]
+    [Authorize]
     public async Task<ActionResult<LoanDto>> Return(int id) =>
-        Ok(await _sender.Send(new ReturnLoanCommand(User.GetUserId(), id)));
+     Ok(await _sender.Send(new ReturnLoanCommand(User.GetUserId(), User, id)));
 
     [HttpGet("my")]
-    [Authorize(Roles = "User")]
+    [Authorize(Policy = Policies.CanBorrowBooks)]
     public async Task<ActionResult<PagedResult<LoanDto>>> My([FromQuery] LoanQueryParameters query) =>
         Ok(await _sender.Send(new GetMyLoansQuery(User.GetUserId(), query)));
 
     [HttpGet("overdue")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = Policies.CanManageLoans)]
     public async Task<ActionResult<PagedResult<LoanDto>>> Overdue([FromQuery] LoanQueryParameters query) =>
         Ok(await _sender.Send(new GetOverdueLoansQuery(query)));
 }
