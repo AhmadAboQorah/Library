@@ -5,6 +5,7 @@ using LibraryApplication.Interfaces;
 using LibraryDomain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Cryptography;
 
 namespace LibraryInfrastructure.Auth;
 
@@ -36,4 +37,15 @@ public class JwtTokenService : ITokenService
 
         return (new JwtSecurityTokenHandler().WriteToken(token), expires);
     }
+    public TimeSpan RefreshTokenLifetime => TimeSpan.FromDays(_settings.RefreshTokenDays);
+
+    public (string Token, string Hash) CreateRefreshToken()
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)); // 512 بت عشوائية
+        return (token, HashToken(token));
+    }
+
+    public string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));   // 64 حرف hex
+
 }

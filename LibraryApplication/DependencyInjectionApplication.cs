@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using LibraryApplication.Behaviors;
 using LibraryApplication.Fees;
 using LibraryApplication.Interfaces;
 using LibraryApplication.Interfaces.IRepository;
@@ -22,10 +23,18 @@ public static class DependencyInjectionApplication
             .Validate(s => s.LoanDays > 0 && s.MaxActiveLoans > 0,
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
-        services.AddMediatR(cfg =>
-     cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly));
-        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly);
+
+            // الأول بالقائمة = الأبعد عن الـ Handler، والأخير = الأقرب.
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));     // يقيس كل شي بما فيه الـ Cache
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));  // الطلب غير الصالح ما بيوصل للـ Cache
+            cfg.AddOpenBehavior(typeof(CachingBehavior<,>));     // الأقرب للـ Handler
+        });
+
+        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();

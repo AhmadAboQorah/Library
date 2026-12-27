@@ -6,10 +6,11 @@ using LibraryApplication.Interfaces.IRepository;
 using MapsterMapper;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using System.Security.Claims;
 
 namespace LibraryApplication.Features.Loans.Commands.ReturnLoan;
 
-public record ReturnLoanCommand(int UserId, int LoanId) : IRequest<LoanDto>;
+public record ReturnLoanCommand(int UserId, ClaimsPrincipal Principal, int LoanId) : IRequest<LoanDto>;
 
 public class ReturnLoanCommandHandler : IRequestHandler<ReturnLoanCommand, LoanDto>
 {

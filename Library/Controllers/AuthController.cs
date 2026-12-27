@@ -1,9 +1,7 @@
 ﻿using LibraryApplication.DTOs.AuthDtos;
 using LibraryApplication.DTOs.UserDtos;
 using LibraryApplication.Interfaces;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace Library.Controllers;
 
@@ -12,13 +10,8 @@ namespace Library.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
-    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IAuthService auth, ILogger<AuthController> logger)
-    {
-        _auth = auth;
-        _logger = logger;
-    }
+    public AuthController(IAuthService auth) => _auth = auth;
 
     [HttpPost("register")]
     public async Task<ActionResult<UserDto>> Register(RegisterDto dto)
@@ -31,12 +24,14 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto) =>
         Ok(await _auth.LoginAsync(dto));
 
-    [Authorize]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponseDto>> Refresh(RefreshRequestDto dto) =>
+        Ok(await _auth.RefreshAsync(dto.RefreshToken));
+
     [HttpPost("logout")]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout(RefreshRequestDto dto)
     {
-        var userId = User.FindFirst("sub")?.Value;
-        _logger.LogInformation("User logged out. UserId={UserId}", userId);
+        await _auth.LogoutAsync(dto.RefreshToken);
         return NoContent();
     }
 }
