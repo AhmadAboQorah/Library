@@ -22,6 +22,17 @@ public static class DependencyInjection
         services.AddDbContext<LibraryDbcontext>(o =>
             o.UseSqlServer(connectionString));
 
+        // Cache: Redis إذا في نص اتصال، وإلا ذاكرة التطبيق
+        var redis = config["Redis:ConnectionString"];
+        if (!string.IsNullOrWhiteSpace(redis))
+            services.AddStackExchangeRedisCache(o =>
+            {
+                o.Configuration = redis;
+                o.InstanceName = "library:";
+            });
+        else
+            services.AddDistributedMemoryCache();
+
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddScoped<IUserRepository, UserRepository>();

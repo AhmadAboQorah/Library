@@ -48,7 +48,7 @@ namespace LibraryInfrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Authors", (string)null);
+                    b.ToTable("Authors");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.Book", b =>
@@ -93,7 +93,9 @@ namespace LibraryInfrastructure.Migrations
                     b.HasIndex("ISBN")
                         .IsUnique();
 
-                    b.ToTable("Books", (string)null);
+                    b.HasIndex("Title");
+
+                    b.ToTable("Books");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.BookAuthor", b =>
@@ -108,7 +110,7 @@ namespace LibraryInfrastructure.Migrations
 
                     b.HasIndex("AuthorId");
 
-                    b.ToTable("BookAuthors", (string)null);
+                    b.ToTable("BookAuthors");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.Category", b =>
@@ -129,7 +131,7 @@ namespace LibraryInfrastructure.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.Loan", b =>
@@ -161,7 +163,7 @@ namespace LibraryInfrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Loans", (string)null);
+                    b.ToTable("Loans");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.User", b =>
@@ -204,7 +206,7 @@ namespace LibraryInfrastructure.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("LibraryDomain.Entities.Book", b =>

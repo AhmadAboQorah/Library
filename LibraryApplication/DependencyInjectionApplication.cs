@@ -23,20 +23,17 @@ public static class DependencyInjectionApplication
             .Validate(s => s.LoanDays > 0 && s.MaxActiveLoans > 0,
                       "Loan settings must be positive numbers.")
             .ValidateOnStart();
-        services.AddMediatR(cfg =>
-     cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly));
-        services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(DependencyInjectionApplication).Assembly);
 
-            // Order matters: the first one registered is the OUTERMOST layer.
-            // Logging wraps everything, so it also times and records requests that fail validation.
-            // Validation comes next, so invalid input is rejected before the Handler ever runs.
-            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
-            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            // الأول بالقائمة = الأبعد عن الـ Handler، والأخير = الأقرب.
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));     // يقيس كل شي بما فيه الـ Cache
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));  // الطلب غير الصالح ما بيوصل للـ Cache
+            cfg.AddOpenBehavior(typeof(CachingBehavior<,>));     // الأقرب للـ Handler
         });
+
         services.AddScoped<LibraryApplication.Features.Books.BookRules>();
 
         services.AddScoped<IAuthService, AuthService>();
