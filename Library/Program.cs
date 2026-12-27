@@ -22,7 +22,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddControllers(o => o.Filters.Add<Library.Filters.ValidationFilter>())
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddProblemDetails(); builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails();
 
 builder.Services
     .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -86,14 +86,25 @@ using (var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
     await LibraryInfrastructure.Persistence.DbSeeder.SeedAsync(
         db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
+
+    // Development only, and only when the flag is on (set it with user-secrets).
+    // The seeder itself skips if the big data already exists.
+    if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("SeedPerformanceData"))
+    {
+        await LibraryInfrastructure.Persistence.PerformanceSeeder.SeedAsync(
+            db,
+            scope.ServiceProvider.GetRequiredService<IPasswordHasher>(),
+            scope.ServiceProvider.GetRequiredService<ILogger<Program>>());
+    }
 }
+
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors("Frontend");
-app.UseStaticFiles();         
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
