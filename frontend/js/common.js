@@ -2,6 +2,7 @@
 const TOKEN_KEY = "libraryToken";
 const USER_KEY = "libraryUser";
 const THEME_KEY = "libraryTheme";
+const REFRESH_KEY = "libraryRefresh";
 
 const Session = {
   token: () => localStorage.getItem(TOKEN_KEY),
@@ -12,13 +13,21 @@ const Session = {
       return null;
     }
   },
-  save(token, user) {
+  refresh: () => localStorage.getItem(REFRESH_KEY),
+  save(token, user, refresh) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+  },
+  // used after a refresh: only the tokens change, the cached user (with photo) stays
+  saveTokens(token, refresh) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(REFRESH_KEY, refresh);
   },
   clear() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(REFRESH_KEY);
   },
   isLoggedIn: () => !!localStorage.getItem(TOKEN_KEY),
   isAdmin() {
@@ -280,8 +289,40 @@ function extractMessage(data, status) {
   return "Something went wrong (" + status + ").";
 }
 
+// Asks the API for a new token pair. Only ONE refresh runs at a time: if three requests
+// get 401 together, they all wait for the same refresh. (The old refresh token is revoked
+// after its first use, so a second refresh with it would look like theft to the server.)
+let refreshing = null;
+function refreshSession() {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const rt = Session.refresh();
+      if (!rt) return false;
+      try {
+        const res = await fetch(API_BASE + "/api/auth/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: rt }),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        Session.saveTokens(data.token, data.refreshToken);
+        return true;
+      } catch {
+        return false;
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
 // Every request goes through here: Fetch + async/await + Authorization header
-async function api(path, { method = "GET", body, protectedCall = true } = {}) {
+async function api(
+  path,
+  { method = "GET", body, protectedCall = true, retried = false } = {},
+) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = Session.token();
@@ -298,8 +339,12 @@ async function api(path, { method = "GET", body, protectedCall = true } = {}) {
     throw new ApiError("Cannot reach the server. Is the API running?", 0);
   }
 
-  // expired / missing token -> back to the login page
+  // expired token -> try ONE refresh, then repeat the original request once.
+  // if that fails too -> back to the login page
   if (res.status === 401 && protectedCall && token) {
+    if (!retried && (await refreshSession())) {
+      return api(path, { method, body, protectedCall, retried: true });
+    }
     Session.clear();
     location.href = "index.html?expired=1";
     throw new ApiError("Session expired.", 401);
@@ -345,7 +390,19 @@ function fmtDate(iso) {
   return new Date(iso).toLocaleDateString();
 }
 
-function logout() {
+async function logout() {
+  const rt = Session.refresh();
+  try {
+    // revoke the refresh token on the server, so it cannot be used again
+    if (rt)
+      await fetch(API_BASE + "/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: rt }),
+      });
+  } catch {
+    /* even if the server is unreachable, the user is logged out locally */
+  }
   Session.clear();
   location.href = "index.html";
 }

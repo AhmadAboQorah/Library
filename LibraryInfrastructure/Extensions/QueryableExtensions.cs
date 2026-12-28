@@ -2,7 +2,6 @@
 using LibraryApplication.DTOs;
 using LibraryApplication.Exceptions;
 using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
 using System.Linq.Expressions;
 
 namespace LibraryInfrastructure.Extensions;
@@ -31,24 +30,18 @@ public static class QueryableExtensions
     int pageSize,
     CancellationToken ct = default)
     {
-        var countStopwatch = Stopwatch.StartNew();
 
         var total = await query.CountAsync(ct);
 
-        countStopwatch.Stop();
 
-        Debug.WriteLine($"CountAsync Time: {countStopwatch.ElapsedMilliseconds} ms");
 
-        var dataStopwatch = Stopwatch.StartNew();
 
         var items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
 
-        dataStopwatch.Stop();
 
-        Debug.WriteLine($"ToListAsync Time: {dataStopwatch.ElapsedMilliseconds} ms");
 
         return new PagedResult<T>
         {

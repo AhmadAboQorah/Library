@@ -1,4 +1,5 @@
-﻿using LibraryApplication.Common;
+﻿using LibraryApplication.Authorization;
+using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.CategoryDtos;
 using LibraryApplication.Features.Categories.Commands.CreateCategory;
@@ -28,7 +29,7 @@ public class CategoriesController : ControllerBase
         Ok(await _sender.Send(new GetCategoryByIdQuery(id)));
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<CategoryDto>> Create(SaveCategoryDto dto)
     {
         var id = await _sender.Send(new CreateCategoryCommand(dto));
@@ -37,7 +38,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<CategoryDto>> Update(int id, SaveCategoryDto dto)
     {
         await _sender.Send(new UpdateCategoryCommand(id, dto));
@@ -45,7 +46,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<IActionResult> Delete(int id)
     {
         await _sender.Send(new DeleteCategoryCommand(id));

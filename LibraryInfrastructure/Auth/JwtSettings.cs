@@ -7,4 +7,5 @@ public class JwtSettings
     public string Audience { get; set; } = string.Empty;
     public int ExpiryMinutes { get; set; } = 120;
     public const string SectionName = "Jwt";
+    public int RefreshTokenDays { get; set; } = 7;
 }

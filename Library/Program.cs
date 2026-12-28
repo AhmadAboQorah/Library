@@ -1,3 +1,4 @@
+using Library.Authorization;
 using Library.Middleware;
 using LibraryApplication;
 using LibraryApplication.Interfaces;
@@ -48,7 +49,7 @@ builder.Services
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
-builder.Services.AddAuthorization();
+builder.Services.AddLibraryAuthorization();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
     p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
@@ -87,8 +88,6 @@ using (var scope = app.Services.CreateScope())
     await LibraryInfrastructure.Persistence.DbSeeder.SeedAsync(
         db, scope.ServiceProvider.GetRequiredService<IPasswordHasher>());
 
-    // Development only, and only when the flag is on (set it with user-secrets).
-    // The seeder itself skips if the big data already exists.
     if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("SeedPerformanceData"))
     {
         await LibraryInfrastructure.Persistence.PerformanceSeeder.SeedAsync(

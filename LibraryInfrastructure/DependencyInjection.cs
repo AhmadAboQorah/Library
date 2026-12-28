@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthorRepository, AuthorRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ILoanRepository, LoanRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         services.AddOptions<JwtSettings>()
         .Bind(config.GetSection(JwtSettings.SectionName))

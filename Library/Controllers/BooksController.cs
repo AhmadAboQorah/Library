@@ -1,4 +1,5 @@
-﻿using LibraryApplication.Common;
+﻿using LibraryApplication.Authorization;
+using LibraryApplication.Common;
 using LibraryApplication.DTOs;
 using LibraryApplication.DTOs.BookDtos;
 using LibraryApplication.Features.Books.Commands.CreateBook;
@@ -20,8 +21,6 @@ public class BooksController : ControllerBase
     private readonly ISender _sender;
     public BooksController(ISender sender) => _sender = sender;
 
-    // GET /api/books?page=1&pageSize=10&search=...&categoryId=1&sortBy=title&sortDirection=asc
-    // BookQueryParametersValidator still runs through ValidationFilter
     [HttpGet]
     public async Task<ActionResult<PagedResult<BookDto>>> GetAll([FromQuery] BookQueryParameters query) =>
         Ok(await _sender.Send(new GetBooksQuery(query)));
@@ -31,7 +30,7 @@ public class BooksController : ControllerBase
         Ok(await _sender.Send(new GetBookByIdQuery(id)));
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<BookDto>> Create(CreateBookDto dto)
     {
         var id = await _sender.Send(new CreateBookCommand(dto));
@@ -40,7 +39,7 @@ public class BooksController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<ActionResult<BookDto>> Update(int id, UpdateBookDto dto)
     {
         await _sender.Send(new UpdateBookCommand(id, dto));
@@ -48,7 +47,7 @@ public class BooksController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(policy: Policies.CanManageCatalog)]
     public async Task<IActionResult> Delete(int id)
     {
         await _sender.Send(new DeleteBookCommand(id));

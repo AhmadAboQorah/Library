@@ -20,6 +20,7 @@ namespace LibraryInfrastructure.Persistence
         public DbSet<LibraryDomain.Entities.Loan> Loans { get; set; }
         public DbSet<LibraryDomain.Entities.User> Users { get; set; }
         public DbSet<LibraryDomain.Entities.BookAuthor> BookAuthors { get; set; }
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -77,6 +78,12 @@ namespace LibraryInfrastructure.Persistence
                 e.HasIndex(b => b.ISBN).IsUnique();
 
                 e.HasIndex(b => b.Title);
+            });
+            modelBuilder.Entity<RefreshToken>(e =>
+            {
+                e.Property(t => t.TokenHash).IsRequired().HasMaxLength(64);   
+                e.HasIndex(t => t.TokenHash).IsUnique();                      
+                e.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             });
 
 

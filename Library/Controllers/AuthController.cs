@@ -27,9 +27,16 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, user);
     }
 
-    [HttpPost("login")]
-    public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto) =>
-        Ok(await _auth.LoginAsync(dto));
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponseDto>> Refresh(RefreshRequestDto dto) =>
+    Ok(await _auth.RefreshAsync(dto.RefreshToken));
+
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(RefreshRequestDto dto)
+    {
+        await _auth.LogoutAsync(dto.RefreshToken);
+        return NoContent();
+    }
 
     [Authorize]
     [HttpPost("logout")]
